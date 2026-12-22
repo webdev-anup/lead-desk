@@ -1,28 +1,32 @@
-\# Incidents
+# Incidents
 
 
 
-\## 1. Late-night leads missing from summary
+## 1. Late-night leads missing from summary
 
-\*\*How I found it:\*\* I read `server/lib/digest.js` and saw that `end` had the `+05:30` offset but `start` did not. I wrote a test with TZ=UTC and a lead received at 2:00 AM IST. It failed (0 !== 1).
+**How I found it:** I read `server/lib/digest.js` and saw that `end` had the `+05:30` offset but `start` did not. I wrote a test with TZ=UTC and a lead received at 2:00 AM IST. It failed (0 !== 1).
 
-\*\*Cause:\*\* The code assumed the server clock was IST, but AWS Lambda uses UTC by default, even in ap-south-1. The summary window started at 5:30 AM IST, so leads from 12:00 to 5:30 AM were missed.
+**Cause:** The code assumed the server clock was IST, but AWS Lambda uses UTC by default, even in ap-south-1. The summary window started at 5:30 AM IST, so leads from 12:00 to 5:30 AM were missed.
 
-\*\*Fix:\*\* Added `+05:30` to `start` and corrected the comment.
-
-
-
-\## 2. Leads today counter resets to zero
-
-\*\*How I found it:\*\* I read `server/app.js` and saw the counter was a variable in memory. I wrote a test with leads already in the database. It failed (0 !== 1).
-
-\*\*Cause:\*\* Lambda runs several copies and shuts down idle ones. Each copy had its own counter, which started again from zero.
-
-\*\*Fix:\*\* Removed the variable. `/api/stats` now counts today's leads (IST day) from the database.
+**Fix:** Added `+05:30` to `start` and corrected the comment.
 
 
 
-\## Other change: test script
+## 2. Leads today counter resets to zero
+
+**How I found it:** I read `server/app.js` and saw the counter was a variable in memory. I wrote a test with leads already in the database. It failed (0 !== 1).
+
+**Cause:** Lambda runs several copies and shuts down idle ones. Each copy had its own counter, which started again from zero.
+
+**Fix:** Removed the variable. `/api/stats` now counts today's leads (IST day) from the database.
+
+
+
+## Other change: test script
 
 `node --test test/` failed on my Node version (v25) with "Cannot find module", so I changed it to `node --test`.
 
+## 4. Manager could see another team's leads
+**How I found it:** I read `server/lib/access.js` and compared the code with the comment above it.
+**Cause:** Managers got the same scope as admins (`1 = 1`). The lead detail and add-note routes had no permission check at all.
+**Fix:** Limited managers to their team and applied `leadScope` to both routes.
