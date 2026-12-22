@@ -35,3 +35,13 @@
 **How I found it:** I read `server/migrations/003_notes_content.sql` and wrote a test with a note created before the migration.
 **Cause:** `WHERE content IS NOT NULL` matched no rows, because the new column was NULL everywhere.
 **Fix:** Added migration 004 to copy `body` into `content` where it is NULL. 003 is unchanged because it already ran in production.
+
+## 3. Leads list slow to load
+**How I found it:** I read the `/api/leads` route and wrote a test counting queries: 42 for 20 leads.
+**Cause:** Two extra queries per lead (N+1), each a ~10 ms network round trip.
+**Fix:** One query with a join and a count subquery, plus an index on `notes.lead_id`.
+
+## 6. Duplicate leads and thank-you emails
+**How I found it:** I read the POST `/api/leads` route and wrote a test sending the same submission twice at once.
+**Cause:** `submission_id` was saved but never checked, and the email was sent before the lead was saved.
+**Fix:** Unique index on `submission_id`, `ON CONFLICT DO NOTHING`, and email only for a new lead. Migration 006 clears old repeated ids first without deleting leads. If the email fails, the lead is kept and the error is logged.
