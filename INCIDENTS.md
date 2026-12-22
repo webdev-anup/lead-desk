@@ -30,3 +30,8 @@
 **How I found it:** I read `server/lib/access.js` and compared the code with the comment above it.
 **Cause:** Managers got the same scope as admins (`1 = 1`). The lead detail and add-note routes had no permission check at all.
 **Fix:** Limited managers to their team and applied `leadScope` to both routes.
+
+## 5. Notes empty after migration
+**How I found it:** I read `server/migrations/003_notes_content.sql` and wrote a test with a note created before the migration.
+**Cause:** `WHERE content IS NOT NULL` matched no rows, because the new column was NULL everywhere.
+**Fix:** Added migration 004 to copy `body` into `content` where it is NULL. 003 is unchanged because it already ran in production.
