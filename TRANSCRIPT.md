@@ -2,7 +2,7 @@
 
 
 
-I used Claude for guidance, debugging and code. Full unedited chat:
+I used Claude for guidance, debugging and code. The first few messages are missing:
 
 
 
